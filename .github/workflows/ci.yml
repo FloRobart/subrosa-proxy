@@ -1,0 +1,30 @@
+# CI of a "gitflow only" project: the gitflow without build nor release.
+#
+#   Pull request           →  gitflow checks (branch flow, commit messages)
+#   Button (Run workflow)  →  on dev only: branch release/v1.0.0 and its pull request towards main
+#
+# See gitflow/README.md → Projet gitflow seul, in FloRobart/github-ci.
+
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Keep the job id "ci": the ruleset protected-branches-gitflow-only.json expects the
+  # check "ci / Checks".
+  ci:
+    if: github.event_name == 'pull_request'
+    uses: FloRobart/github-ci/.github/workflows/gitflow-checks.yml@main
+
+  release-branch:
+    if: github.event_name == 'workflow_dispatch'
+    permissions:
+      contents: write       # release branch
+      pull-requests: write  # release pull request
+    uses: FloRobart/github-ci/.github/workflows/gitflow-release-branch.yml@main
+    secrets: inherit

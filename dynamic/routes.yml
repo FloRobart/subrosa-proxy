@@ -1,0 +1,67 @@
+# Everything Traefik exposes: a service that is not listed here cannot be reached from outside.
+#
+# Traefik reaches each service by its name, on the network of that service. The
+# docker-compose.override.yml of subrosa-wrapper connects Traefik to these networks.
+#
+# HTTPS, the certificate, the security headers and the rate limit come from the "websecure"
+# entrypoint. A "tls" key must not be added to a router: Traefik would serve its default
+# certificate instead of the Let's Encrypt one.
+
+http:
+  routers:
+    subrosa-api:
+      rule: "Host(`api.subrosa.florobart.fr`)"
+      entryPoints:
+        - websecure
+      service: subrosa-api
+
+    # The uploads of vaults (POST /vaults, PUT /vaults/:id/content) go through the buffering
+    # middleware below. The downloads stay on the router above: a buffered response would hold
+    # a whole vault in Traefik, where the API sends it one MiB at a time.
+    # Like every router, it has its own counter in the rate limit.
+    subrosa-api-uploads:
+      rule: "Host(`api.subrosa.florobart.fr`) && (Method(`POST`) || Method(`PUT`))"
+      # Checked before subrosa-api, whose priority is the length of its rule
+      priority: 1000
+      entryPoints:
+        - websecure
+      middlewares:
+        - subrosa-api-buffering
+      service: subrosa-api
+
+    subrosa-vitrine:
+      rule: "Host(`subrosa.florobart.fr`)"
+      entryPoints:
+        - websecure
+      service: subrosa-vitrine
+
+  services:
+    subrosa-api:
+      loadBalancer:
+        servers:
+          - url: "http://subrosa-api:80"
+        healthCheck:
+          path: /
+          interval: 10s
+          timeout: 5s
+
+    subrosa-vitrine:
+      loadBalancer:
+        servers:
+          - url: "http://subrosa-vitrine:8080"
+        healthCheck:
+          path: /
+          interval: 10s
+          timeout: 5s
+
+  middlewares:
+    # Receives the whole body of an upload before sending it to the API: a client that sends its
+    # vault slowly only holds a connection of Traefik, and no longer one of the few places of the
+    # uploads of the API. See "Mettre les corps en tampon dans Traefik" in the README of subrosa-api.
+    subrosa-api-buffering:
+      buffering:
+        # Largest body accepted: a vault of 32 MiB, with a margin of 1 MiB. Beyond it, Traefik
+        # answers 413 without calling the API, which would refuse the body too.
+        maxRequestBodyBytes: 34603008
+        # Beyond 1 MiB, the body is written in /tmp (see docker-compose.yml) instead of the memory of Traefik
+        memRequestBodyBytes: 1048576
