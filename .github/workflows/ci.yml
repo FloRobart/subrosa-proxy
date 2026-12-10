@@ -2,6 +2,7 @@
 #
 #   Pull request           →  gitflow checks (branch flow, commit messages)
 #   Button (Run workflow)  →  on dev only: branch release/v1.0.0 and its pull request towards main
+#   Merge on main          →  back-merge pull request main → dev, with auto-merge
 #
 # See gitflow/README.md → Projet gitflow seul, in FloRobart/github-ci.
 
@@ -9,6 +10,8 @@ name: CI
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,4 +30,12 @@ jobs:
       contents: write       # release branch
       pull-requests: write  # release pull request
     uses: FloRobart/github-ci/.github/workflows/gitflow-release-branch.yml@main
+    secrets: inherit
+
+  back-merge:
+    if: github.event_name == 'push'
+    permissions:
+      contents: write       # auto-merge of the back-merge pull request
+      pull-requests: write  # back-merge pull request
+    uses: FloRobart/github-ci/.github/workflows/gitflow-back-merge.yml@main
     secrets: inherit
