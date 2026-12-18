@@ -38,10 +38,11 @@ subrosa-proxy/
 |---|---|
 | `subrosa.florobart.fr` | `subrosa-vitrine`, port 8080 |
 | `api.subrosa.florobart.fr` | `subrosa-api`, port 80 |
+| `app.subrosa.florobart.fr` | `subrosa-app` (version web), port 8080 |
 
-Les deux domaines doivent pointer vers le serveur (enregistrements `A`, et `AAAA` si le serveur a une adresse IPv6) avant le premier démarrage : Let's Encrypt vérifie chaque domaine en HTTP avant de délivrer son certificat.
+Les trois domaines doivent pointer vers le serveur (enregistrements `A`, et `AAAA` si le serveur a une adresse IPv6) avant le premier démarrage : Let's Encrypt vérifie chaque domaine en HTTP avant de délivrer son certificat.
 
-SubRosa n'a pas d'application web : l'application Android, Linux ou Windows appelle directement `api.subrosa.florobart.fr`.
+L'application Android, Linux ou Windows appelle directement `api.subrosa.florobart.fr`. La version web n'est servie que comme fichiers statiques : c'est la page, dans le navigateur, qui appelle ensuite `api.subrosa.florobart.fr`.
 
 # Mettre en service
 
