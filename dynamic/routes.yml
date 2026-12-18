@@ -35,6 +35,14 @@ http:
         - websecure
       service: subrosa-vitrine
 
+    # The web version of the application: static files only. The page itself calls
+    # api.subrosa.florobart.fr, through the routers above.
+    subrosa-app:
+      rule: "Host(`app.subrosa.florobart.fr`)"
+      entryPoints:
+        - websecure
+      service: subrosa-app
+
   services:
     subrosa-api:
       loadBalancer:
@@ -49,6 +57,15 @@ http:
       loadBalancer:
         servers:
           - url: "http://subrosa-vitrine:8080"
+        healthCheck:
+          path: /
+          interval: 10s
+          timeout: 5s
+
+    subrosa-app:
+      loadBalancer:
+        servers:
+          - url: "http://subrosa-app:8080"
         healthCheck:
           path: /
           interval: 10s
